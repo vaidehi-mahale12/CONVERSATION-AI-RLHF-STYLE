@@ -133,10 +133,16 @@ class ConversationalAI:
 
 
 def main():
+    global BASE_PROMPT
+
     print("Conversational AI System — Financial Support Demo")
     print("Type 'feedback' after any response to rate it. 'quit' to exit.\n")
 
     bot = ConversationalAI()
+
+    # Trigger the optimizer periodically rather than on every turn.
+    OPTIMIZE_EVERY_N_FEEDBACKS = 5
+    feedback_count = 0
 
     while True:
         user_input = input("You: ").strip()
@@ -152,6 +158,15 @@ def main():
                 comment = input("Comment (optional): ")
                 bot.collect_feedback(rating, comment)
                 print("Feedback logged.")
+                feedback_count += 1
+
+                if feedback_count % OPTIMIZE_EVERY_N_FEEDBACKS == 0:
+                    from prompt_optimizer import run_optimizer
+
+                    new_prompt = run_optimizer(BASE_PROMPT)
+                    if new_prompt:
+                        BASE_PROMPT = new_prompt  # hot-swap, no restart needed
+                        bot.prompt.template = new_prompt
             except ValueError:
                 print("Invalid rating.")
             continue
@@ -161,14 +176,6 @@ def main():
 
         response = bot.respond(user_input)
         print(f"\nAssistant: {response}\n")
-
-	from prompt_optimizer import run_optimizer
-
-
-	new_prompt = run_optimizer(BASE_PROMPT)
-	if new_prompt:
-    		BASE_PROMPT = new_prompt  # hot-swap, no restart needed
-
 
 
 if __name__ == "__main__":
